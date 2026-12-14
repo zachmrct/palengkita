@@ -10,7 +10,7 @@ import { Em, Greeting, H2, SectionHeading, typography } from '@/components/kit/T
 import { MealGrid, RESTRICTION_OPTIONS } from '@/components/meals/MealBrowser';
 import { useAuth } from '@/context/AuthContext';
 import { usePalengkita } from '@/context/PalengkitaContext';
-import { meals } from '@/data/meals';
+import { useMeals } from '@/data/meals';
 import { ds, fonts } from '@/theme';
 
 const TIME_OPTIONS = [
@@ -22,6 +22,7 @@ const TIME_OPTIONS = [
 export default function ProfileScreen() {
   const { budget, setBudget, time, setTime, restriction, setRestriction, saved } = usePalengkita();
   const { user, signOut } = useAuth();
+  const { meals } = useMeals();
   const name = user?.name ?? 'Kaibigan';
   const firstName = name.split(' ')[0] ?? name;
 

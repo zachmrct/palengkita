@@ -13,6 +13,7 @@ import {
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -24,8 +25,21 @@ import { ds } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 2 } },
+});
+
 function RootStack() {
-  const { user } = useAuth();
+  const { user, initializing } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Drop one user's cached data when they sign out.
+  useEffect(() => {
+    if (!initializing && !user) queryClient.clear();
+  }, [initializing, user, queryClient]);
+
+  // Hold on the splash until the saved session is read, so signed-in users don't flash the welcome screen.
+  if (initializing) return null;
 
   return (
     <Stack
@@ -74,14 +88,16 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <PalengkitaProvider>
-          <DishFlightProvider>
-            <RootStack />
-          </DishFlightProvider>
-          {splashDone ? null : <BrandSplash onDone={finishSplash} />}
-        </PalengkitaProvider>
-      </AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <PalengkitaProvider>
+            <DishFlightProvider>
+              <RootStack />
+            </DishFlightProvider>
+            {splashDone ? null : <BrandSplash onDone={finishSplash} />}
+          </PalengkitaProvider>
+        </AuthProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

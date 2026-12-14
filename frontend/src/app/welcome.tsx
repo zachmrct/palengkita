@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,6 +8,7 @@ import { GoogleLogo } from '@/components/icons';
 import { Plate } from '@/components/Plate';
 import { PillButton } from '@/components/Buttons';
 import { InlineLink } from '@/components/FormBits';
+import { useAuth } from '@/context/AuthContext';
 import { ds, fonts } from '@/theme';
 
 const PLATE = 340;
@@ -15,6 +17,21 @@ const PLATE = 340;
 export default function WelcomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { signInWithGoogle } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const handleGoogle = async () => {
+    if (googleLoading) return;
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogle();
+      // The protected-route guard in _layout.tsx moves us to Home.
+    } catch (e) {
+      Alert.alert('Google sign-in', e instanceof Error ? e.message : 'May nangyaring mali. Subukan ulit.');
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   return (
     <View style={styles.root}>
@@ -41,10 +58,8 @@ export default function WelcomeScreen() {
                 title="Continue with Google"
                 variant="solid"
                 leading={<GoogleLogo size={20} />}
-                onPress={() =>
-                  // TODO(backend): Google sign-in (expo-auth-session + OAuth client IDs).
-                  Alert.alert('Continue with Google', 'Google sign-in will be connected once the backend is ready.')
-                }
+                loading={googleLoading}
+                onPress={handleGoogle}
                 style={styles.primary}
               />
               <PillButton title="Log in with email" variant="outline" onPress={() => router.push('/login')} style={styles.secondary} />

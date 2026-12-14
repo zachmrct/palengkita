@@ -30,8 +30,7 @@ import { Select } from '@/components/kit/Select';
 import { Em, Eyebrow, Greeting, H2, RoundLink, SectionHeading, TextLink } from '@/components/kit/Typography';
 import { useAuth } from '@/context/AuthContext';
 import { usePalengkita } from '@/context/PalengkitaContext';
-import { filterMeals, meals } from '@/data/meals';
-import { useFirstLoad } from '@/data/loading';
+import { filterMeals, useMeals, type Meal } from '@/data/meals';
 import { prefetchMealImages } from '@/data/prefetch';
 import { ds, fonts } from '@/theme';
 
@@ -57,7 +56,7 @@ const TABS = [
 ];
 
 /** 2-column recipe grid (`.meal-grid`): 12px columns, 22px rows. */
-export function MealGrid({ items }: { items: typeof meals }) {
+export function MealGrid({ items }: { items: Meal[] }) {
   const { contentWidth } = useShell();
   const cardWidth = Math.floor((contentWidth - 12) / 2);
   return (
@@ -80,7 +79,7 @@ const PEEK = 10;
  * One card of the Home stack. Once it reaches the pinned header (`pinAt` = scroll offset where that
  * happens) it stops scrolling and the next cards slide over it; as it gets buried it shrinks and fades.
  */
-function StackedCard({ meal, index, scrollY, pinAt }: { meal: (typeof meals)[number]; index: number; scrollY: Animated.Value; pinAt: number }) {
+function StackedCard({ meal, index, scrollY, pinAt }: { meal: Meal; index: number; scrollY: Animated.Value; pinAt: number }) {
   const at = [0, 1, 2, 3].map((d) => pinAt + d * STRIDE);
   const translateY = scrollY.interpolate({
     inputRange: at,
@@ -109,12 +108,12 @@ export function MealBrowser({ home = false }: { home?: boolean }) {
   const [scrollY] = useState(() => new Animated.Value(0));
   const [stackY, setStackY] = useState<number | null>(null);
   const [pinnedH, setPinnedH] = useState<number | null>(null);
-  const loading = useFirstLoad(home ? 'home' : 'recipes');
+  const { meals, isLoading: loading, isError, refetch } = useMeals();
 
   // Warm every meal photo once, so opening a recipe and swiping its carousel never waits on an image.
-  useEffect(() => prefetchMealImages(meals), []);
+  useEffect(() => prefetchMealImages(meals), [meals]);
 
-  const results = filterMeals(budget, time, restriction, query, category);
+  const results = filterMeals(meals, budget, time, restriction, query, category);
   const firstName = (user?.name ?? 'Kaibigan').split(' ')[0] ?? 'Kaibigan';
   const nextMeal = meals.find((m) => m.id === 'torta');
 
@@ -282,7 +281,14 @@ export function MealBrowser({ home = false }: { home?: boolean }) {
   );
 
   const empty =
-    !loading && results.length === 0 ? (
+    !loading && isError && meals.length === 0 ? (
+      <View style={styles.empty}>
+        <Leaf size={24} color={ds.foreground} />
+        <Text style={styles.emptyTitle}>Hindi ma-load ang mga recipe</Text>
+        <Text style={styles.emptyBody}>Check your connection and try again.</Text>
+        <Button label="Try again" onPress={() => refetch()} />
+      </View>
+    ) : !loading && results.length === 0 ? (
       <View style={styles.empty}>
         <Leaf size={24} color={ds.foreground} />
         <Text style={styles.emptyTitle}>No matching meals just yet</Text>

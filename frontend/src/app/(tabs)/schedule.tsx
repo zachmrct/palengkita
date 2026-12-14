@@ -10,7 +10,7 @@ import { Screen } from '@/components/kit/Screen';
 import { Select } from '@/components/kit/Select';
 import { Em, Eyebrow, Greeting, H2, SectionHeading, TextLink, typography } from '@/components/kit/Typography';
 import { usePalengkita } from '@/context/PalengkitaContext';
-import { filterMeals, meals } from '@/data/meals';
+import { filterMeals, useMeals } from '@/data/meals';
 import { ds, fonts } from '@/theme';
 
 const TIME_OPTIONS = [
@@ -24,6 +24,7 @@ const SLOT_TIMES = ['7:00 AM', '12:00 PM', '6:30 PM'];
 
 export default function ScheduleScreen() {
   const { plan, schedule, budget, time, setTime, restriction } = usePalengkita();
+  const { meals } = useMeals();
   const [day, setDay] = useState(12);
   const [slot, setSlot] = useState('');
 
@@ -135,7 +136,7 @@ export default function ScheduleScreen() {
             </SectionHeading>
             <ScrollView showsVerticalScrollIndicator={false}>
               <Text style={typography.muted}>Within your budget and cooking time.</Text>
-              {filterMeals(budget, time, restriction, '', slot).map((m) => (
+              {filterMeals(meals, budget, time, restriction, '', slot).map((m) => (
                 <Pressable
                   key={m.id}
                   accessibilityRole="button"

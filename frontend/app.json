@@ -33,7 +33,8 @@
         {
           "locationWhenInUsePermission": "Palengkita uses your location to show nearby palengkes, distances and prices."
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "scheme": "palengkita",
     "backgroundColor": "#F9F1D9"

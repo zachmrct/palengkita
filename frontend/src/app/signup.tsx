@@ -64,8 +64,14 @@ export default function SignUpScreen() {
 
     setLoading(true);
     try {
-      await signUp(name, email, password);
-      // The protected-route guard in _layout.tsx moves us to /home.
+      const signedIn = await signUp(name, email, password);
+      // Signed in: the protected-route guard in _layout.tsx moves us to /home.
+      if (!signedIn) {
+        Alert.alert('Check your email', 'We sent a link to confirm your account. Open it, then log in.');
+        router.replace('/login');
+      }
+    } catch (e) {
+      setErrors({ email: e instanceof Error ? e.message : 'May nangyaring mali. Subukan ulit.' });
     } finally {
       setLoading(false);
     }

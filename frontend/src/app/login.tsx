@@ -8,7 +8,7 @@ import { InlineLink } from '@/components/FormBits';
 import { TextField, type TextInputHandle } from '@/components/TextField';
 import { useAuth } from '@/context/AuthContext';
 import { ds, fonts } from '@/theme';
-import { isEmailOrUsername } from '@/utils/validation';
+import { EMAIL_RE } from '@/utils/validation';
 
 type Errors = { identifier?: string; password?: string };
 
@@ -26,8 +26,8 @@ export default function LoginScreen() {
 
   const validate = (): Errors => {
     const next: Errors = {};
-    if (!identifier.trim()) next.identifier = 'Ilagay ang iyong email o username.';
-    else if (!isEmailOrUsername(identifier)) next.identifier = 'Hindi mukhang tamang email o username.';
+    if (!identifier.trim()) next.identifier = 'Ilagay ang iyong email address.';
+    else if (!EMAIL_RE.test(identifier.trim())) next.identifier = 'Hindi mukhang tamang email address.';
     if (!password) next.password = 'Ilagay ang iyong password.';
     return next;
   };
@@ -42,6 +42,8 @@ export default function LoginScreen() {
     try {
       await signIn(identifier, password);
       // The protected-route guard in _layout.tsx moves us to /home.
+    } catch (e) {
+      setErrors({ password: e instanceof Error ? e.message : 'May nangyaring mali. Subukan ulit.' });
     } finally {
       setLoading(false);
     }
@@ -51,7 +53,7 @@ export default function LoginScreen() {
     <AuthShell topPlate="chicken" bottomPlate="adobo" onBack={goBack}>
       <View style={styles.field}>
         <TextField
-          label="Email or username"
+          label="Email address"
           placeholder="name@email.com"
           value={identifier}
           onChangeText={(t) => {
@@ -61,8 +63,8 @@ export default function LoginScreen() {
           error={errors.identifier}
           autoCapitalize="none"
           autoCorrect={false}
-          autoComplete="username"
-          textContentType="username"
+          autoComplete="email"
+          textContentType="emailAddress"
           keyboardType="email-address"
           returnKeyType="next"
           onSubmitEditing={() => passwordRef.current?.focus()}
@@ -96,8 +98,8 @@ export default function LoginScreen() {
               accessibilityRole="link"
               accessibilityLabel="Forgot password?"
               onPress={() =>
-                // TODO(backend): password reset flow.
-                Alert.alert('Forgot password?', 'Password reset will be available once accounts are connected.')
+                // TODO: password reset flow (supabase.auth.resetPasswordForEmail + a deep-link screen).
+                Alert.alert('Forgot password?', 'Password reset is coming soon.')
               }
             >
               <Text style={styles.forgot}>Forgot password?</Text>

@@ -14,9 +14,8 @@ import { Eyebrow, H1, H2, RoundLink, SectionHeading, typography } from '@/compon
 import { usePalengkita } from '@/context/PalengkitaContext';
 import { useDishFlight } from '@/components/meals/DishFlight';
 import { DetailSkeleton } from '@/components/meals/MealSkeletons';
-import { useFirstLoad } from '@/data/loading';
 import { prefetchMealImages } from '@/data/prefetch';
-import { filterMeals, meals, type Meal } from '@/data/meals';
+import { filterMeals, useMeals, type Meal } from '@/data/meals';
 import { ds, fonts } from '@/theme';
 
 const TABS = [
@@ -40,15 +39,15 @@ const SIDE_OPACITY = 0.55;
 /** Detail page: a looping carousel of dishes (neighbours peek in at the sides) above the recipe body. */
 function MealDetail({ mealId }: { mealId?: string }) {
   const { budget, time, restriction, saved, toggleSaved } = usePalengkita();
+  const { meals, isLoading: loading } = useMeals();
 
   // Same order as the Home / Recipes lists, so swiping walks through what the user was browsing.
   const list = useMemo(() => {
-    const filtered = filterMeals(budget, time, restriction);
+    const filtered = filterMeals(meals, budget, time, restriction);
     return filtered.some((m) => m.id === mealId) ? filtered : meals;
-  }, [budget, time, restriction, mealId]);
+  }, [meals, budget, time, restriction, mealId]);
 
   const { contentWidth } = useShell();
-  const loading = useFirstLoad('recipe', 450);
   const step = Math.round(contentWidth * 0.6);
   // Drag position of the carousel; the text under it follows it, so both move in step.
   const [offset] = useState(() => new Animated.Value(0));
@@ -75,6 +74,8 @@ function MealDetail({ mealId }: { mealId?: string }) {
     },
     [list],
   );
+
+  if (!meal && loading) return <DetailSkeleton />;
 
   if (!meal) {
     return (
