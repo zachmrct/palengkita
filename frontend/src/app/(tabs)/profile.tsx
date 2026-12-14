@@ -44,7 +44,7 @@ export default function ProfileScreen() {
         <Text style={styles.avatarBadge}>🌿</Text>
       </View>
       <H2 style={styles.center}>{name}</H2>
-      <Text style={styles.location}>Quezon City · Preview profile</Text>
+      <Text style={styles.location}>Quezon City</Text>
 
       <View style={styles.preferences}>
         <H2 style={{ marginBottom: 20 }}>My food preferences</H2>
@@ -102,7 +102,7 @@ export default function ProfileScreen() {
       )}
 
       <Text style={typography.estimateNote}>
-        Preferences and lists last for this visit. Account saving is not connected yet.
+        Your food preferences are saved to your account. Saved meals, plans and lists last for this visit only.
       </Text>
 
       <Button variant="outline" label="Log out" onPress={signOut} />
