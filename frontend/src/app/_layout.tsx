@@ -67,6 +67,10 @@ function RootStack() {
       <Stack.Protected guard={!!user && !recovering}>
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       </Stack.Protected>
+
+      {/* Readable signed in or out */}
+      <Stack.Screen name="terms" />
+      <Stack.Screen name="privacy" />
     </Stack>
   );
 }

@@ -8,7 +8,7 @@ import type { Market, MarketPrice } from './pricing';
 
 type MarketData = { markets: Market[]; prices: MarketPrice[] };
 
-const CACHE_KEY = 'palengkita.markets.v3';
+const CACHE_KEY = 'palengkita.markets.v4';
 const NONE: MarketData = { markets: [], prices: [] };
 
 /** The server returns at most this many rows per request. */
@@ -19,7 +19,7 @@ async function fetchPlaces() {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from('markets')
-      .select('id, slug, name, street, city, kind, latitude, longitude')
+      .select('id, slug, name, street, city, province, kind, latitude, longitude')
       .order('id')
       .range(from, from + PAGE - 1);
     if (error) throw error;

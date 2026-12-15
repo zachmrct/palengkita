@@ -73,7 +73,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       const point = { latitude: coords.latitude, longitude: coords.longitude };
       setYou({ userId, ...point });
       return markets.length && !cityNear(point, markets)
-        ? 'You seem to be outside Metro Manila. Markets are listed only for Metro Manila so far.'
+        ? 'You seem to be outside Luzon. Markets and stores are listed only for Luzon so far.'
         : null;
     } catch {
       return failed;

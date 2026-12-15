@@ -14,7 +14,7 @@ select public.record_price('galas-public-market', 'Manok', 1000, 210, '2026-12-1
 select public.record_price(null, 'Baboy', 1000, 390);
 ```
 
-The city price is the average of **wet markets** only; grocery prices affect just that store.
+The shared price is the average of **Metro Manila wet markets** only; prices at groceries and in other provinces affect just that place.
 
 Record only prices you have actually seen or can cite. Market prices older than 30 days are ignored.
 
@@ -22,7 +22,7 @@ To look up names and units:
 
 ```sql
 -- wet markets and grocery stores; narrow it by city or name
-select slug, name, kind from public.markets where city = 'Marikina' order by name;
+select slug, name, kind from public.markets where city = 'Marikina'  -- or province = 'Rizal' order by name;
 select name, english_name, base_unit from public.ingredients order by name;
 ```
 

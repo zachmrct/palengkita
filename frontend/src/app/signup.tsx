@@ -77,10 +77,6 @@ export default function SignUpScreen() {
     }
   };
 
-  // TODO: point these at the real Terms / Privacy pages once they exist.
-  const openLegal = (title: string) =>
-    Alert.alert(title, 'This page will be available soon.');
-
   return (
     <AuthShell topPlate="salad" bottomPlate="rice" onBack={goBack}>
       <View style={styles.field}>
@@ -190,11 +186,11 @@ export default function SignUpScreen() {
           error={errors.terms}
         >
           I agree to the{' '}
-          <InlineLink size={13} onPress={() => openLegal('Terms of Use')}>
+          <InlineLink size={13} onPress={() => router.push('/terms')}>
             Terms of Use
           </InlineLink>{' '}
           and{' '}
-          <InlineLink size={13} onPress={() => openLegal('Privacy Policy')}>
+          <InlineLink size={13} onPress={() => router.push('/privacy')}>
             Privacy Policy
           </InlineLink>
           , including how Palengkita uses my location.

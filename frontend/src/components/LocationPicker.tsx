@@ -14,7 +14,7 @@ export function LocationPicker() {
 
   const options = [
     { value: CURRENT, label: you ? `Near ${city}` : 'Use my current location' },
-    ...CITIES.map((c) => ({ value: c.name, label: c.name })),
+    ...CITIES.map((c) => ({ value: c.id, label: c.id })),
   ];
 
   const pick = async (value: string) => {
@@ -28,6 +28,7 @@ export function LocationPicker() {
       <MapPin size={16} color={ds.foreground} />
       <Select
         label="Your location"
+        searchable
         value={you ? CURRENT : city}
         options={options}
         onChange={(v) => void pick(v)}

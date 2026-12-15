@@ -58,7 +58,7 @@ export default function MarketsScreen() {
   const ranked = rankMarkets(markets, items, prices, point, sort === 'Nearest' ? 'distance' : 'price');
   const search = query.trim().toLowerCase();
   const matches = ranked.filter(
-    (m) => (kind === 'all' || m.kind === kind) && `${m.name} ${m.street ?? ''} ${m.city}`.toLowerCase().includes(search),
+    (m) => (kind === 'all' || m.kind === kind) && `${m.name} ${m.street ?? ''} ${m.city} ${m.province}`.toLowerCase().includes(search),
   );
   const visible = matches.slice(0, shown);
   // Rebuilding the page reloads the map, so only do it when the markers change.
@@ -79,8 +79,8 @@ export default function MarketsScreen() {
 
       <Text style={styles.notice}>
         {prices.length
-          ? 'Prices are estimates and can change. Items a market has not reported use the city price.'
-          : 'No prices have been reported yet, so totals use sample city prices.'}
+          ? 'Prices are estimates and can change. Items a market has not reported use the Metro Manila price.'
+          : 'No prices have been reported yet, so totals use sample Metro Manila prices.'}
       </Text>
 
       <View style={styles.searchField}>
@@ -152,7 +152,7 @@ export default function MarketsScreen() {
             </View>
             {items.length ? (
               <PText style={styles.price}>
-                {`Your list ~₱${m.basket.total}${m.basket.priced ? '' : ' at city prices'}`}
+                {`Your list ~₱${m.basket.total}${m.basket.priced ? '' : ' at Metro Manila prices'}`}
               </PText>
             ) : null}
             <Text style={styles.distanceText}>

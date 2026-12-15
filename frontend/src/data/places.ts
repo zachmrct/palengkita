@@ -1,7 +1,11 @@
-/** Metro Manila's cities (and Pateros), with approximate centres. No React Native imports. */
+/**
+ * The cities and towns the app has places for. No React Native imports.
+ * A Metro Manila city is identified by its name, any other by "name, province".
+ */
+import OTHERS from './places.json';
 import { distanceKm, type Market, type Point } from './pricing';
 
-export const CITIES: (Point & { name: string })[] = [
+const METRO_MANILA: (Point & { name: string })[] = [
   { name: 'Caloocan', latitude: 14.6507, longitude: 120.9676 },
   { name: 'Las Piñas', latitude: 14.4497, longitude: 120.9830 },
   { name: 'Makati', latitude: 14.5547, longitude: 121.0244 },
@@ -21,22 +25,33 @@ export const CITIES: (Point & { name: string })[] = [
   { name: 'Valenzuela', latitude: 14.7011, longitude: 120.9830 },
 ];
 
+const METRO = 'Metro Manila';
+
+const placeId = (name: string, province: string) => (province === METRO ? name : `${name}, ${province}`);
+
+export const CITIES: (Point & { id: string })[] = [
+  ...METRO_MANILA.map((c) => ({ ...c, id: c.name })),
+  ...Object.entries(OTHERS).flatMap(([province, cities]) =>
+    cities.map((c) => ({ ...c, id: placeId(c.name, province) })),
+  ),
+];
+
 export const DEFAULT_CITY = 'Quezon City';
 
-/** The list name for free text such as 'marikina city', or null if it isn't a Metro Manila city. */
+/** The list entry for free text such as 'marikina city', or null if it isn't one we cover. */
 export function matchCity(text: string | null | undefined) {
   const plain = (s: string) => s.trim().toLowerCase().replace(/ñ/g, 'n').replace(/ city$/, '');
-  return (text && CITIES.find((c) => plain(c.name) === plain(text))?.name) || null;
+  return (text && CITIES.find((c) => plain(c.id) === plain(text))?.id) || null;
 }
 
-export const cityCentre = (name: string) => CITIES.find((c) => c.name === name) ?? CITIES.find((c) => c.name === DEFAULT_CITY)!;
+export const cityCentre = (id: string) => CITIES.find((c) => c.id === id) ?? CITIES.find((c) => c.id === DEFAULT_CITY)!;
 
-/** The city of the closest market, or null when none is within 10 km (outside Metro Manila). */
+/** The city of the closest market or store, or null when none is within 10 km. */
 export function cityNear(point: Point, markets: Market[]) {
-  let best: { city: string; km: number } | null = null;
+  let best: { id: string; km: number } | null = null;
   for (const m of markets) {
     const km = distanceKm(point, m);
-    if (km <= 10 && (!best || km < best.km)) best = { city: m.city, km };
+    if (km <= 10 && (!best || km < best.km)) best = { id: placeId(m.city, m.province), km };
   }
-  return best?.city ?? null;
+  return best?.id ?? null;
 }

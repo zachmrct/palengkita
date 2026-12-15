@@ -8,6 +8,7 @@ export type Market = Point & {
   name: string;
   street: string | null;
   city: string;
+  province: string;
   kind: 'wet_market' | 'grocery';
 };
 

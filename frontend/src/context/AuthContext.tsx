@@ -41,6 +41,11 @@ type AuthContextValue = {
    * devices. Rejects with a user-facing message.
    */
   changePassword: (current: string, next: string) => Promise<void>;
+  /**
+   * Permanently deletes the account and its data, after checking `password` (skipped when the account
+   * has none). Rejects with a user-facing message.
+   */
+  deleteAccount: (password: string) => Promise<void>;
   /** True between opening a reset link and choosing a new password. Survives an app restart. */
   recovering: boolean;
   /** Emails a reset link. Resolves even if no account uses the address. Rejects with a user-facing message. */
@@ -262,6 +267,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [sessionUser],
   );
 
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      if (!sessionUser) return;
+      if (sessionUser.hasPassword) {
+        const { error } = await supabase.auth.signInWithPassword({ email: sessionUser.email, password });
+        if (error) {
+          const wrong = error.message.toLowerCase().includes('invalid login credentials');
+          throw new Error(wrong ? 'Mali ang password.' : friendly(error.message));
+        }
+      }
+      const { error } = await supabase.rpc('delete_account');
+      if (error) throw new Error(friendly(error.message));
+      // The account is gone, so only this device's session and cached copies are left to clear.
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      await Promise.all(
+        [`palengkita.planner.${sessionUser.id}`, `palengkita.city.${sessionUser.id}`].map((key) =>
+          AsyncStorage.removeItem(key),
+        ),
+      ).catch(() => {});
+    },
+    [sessionUser],
+  );
+
   const value = useMemo(
     () => ({
       user,
@@ -272,6 +300,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       updateProfile,
       changePassword,
+      deleteAccount,
       recovering,
       requestPasswordReset,
       openResetLink,
@@ -286,6 +315,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       updateProfile,
       changePassword,
+      deleteAccount,
       recovering,
       requestPasswordReset,
       openResetLink,

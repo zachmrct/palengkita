@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { ChangePasswordSection } from '@/components/ChangePasswordSection';
+import { DeleteAccountSection } from '@/components/DeleteAccountSection';
 import { TextField } from '@/components/TextField';
 import { Button } from '@/components/kit/Button';
 import { Screen } from '@/components/kit/Screen';
@@ -74,8 +75,9 @@ export default function EditProfileScreen() {
         <Text style={styles.label}>City</Text>
         <Select
           label="City"
+          searchable
           value={city}
-          options={CITIES.map((c) => ({ label: c.name, value: c.name }))}
+          options={CITIES.map((c) => ({ label: c.id, value: c.id }))}
           onChange={setCity}
         />
       </View>
@@ -89,6 +91,7 @@ export default function EditProfileScreen() {
       </View>
 
       <ChangePasswordSection />
+      <DeleteAccountSection />
     </Screen>
   );
 }

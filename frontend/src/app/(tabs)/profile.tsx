@@ -3,6 +3,7 @@ import { Clock3, Heart, Leaf, UserRound, Wallet } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { InlineLink } from '@/components/FormBits';
 import { PText } from '@/components/PText';
 import { Button } from '@/components/kit/Button';
 import { Screen } from '@/components/kit/Screen';
@@ -110,6 +111,15 @@ export default function ProfileScreen() {
         Your preferences, saved meals, schedule and list are saved to your account.
       </Text>
 
+      <View style={styles.legal}>
+        <InlineLink size={13} onPress={() => router.push('/terms')}>
+          Terms of Use
+        </InlineLink>
+        <InlineLink size={13} onPress={() => router.push('/privacy')}>
+          Privacy Policy
+        </InlineLink>
+      </View>
+
       <Button variant="outline" label="Log out" onPress={signOut} />
     </Screen>
   );
@@ -137,6 +147,7 @@ const styles = StyleSheet.create({
     color: ds.mutedForeground,
     marginTop: 7,
   },
+  legal: { flexDirection: 'row', justifyContent: 'center', gap: 24, marginBottom: 20 },
   edit: { alignSelf: 'center', marginTop: 16 },
   preferences: { marginVertical: 35 },
   pref: { paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: ds.border },
