@@ -105,7 +105,7 @@ export default function ProfileScreen() {
       )}
 
       <Text style={typography.estimateNote}>
-        Your food preferences are saved to your account. Saved meals, plans and lists last for this visit only.
+        Your preferences, saved meals, schedule and list are saved to your account.
       </Text>
 
       <Button variant="outline" label="Log out" onPress={signOut} />

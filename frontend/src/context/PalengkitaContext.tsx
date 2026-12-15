@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useAuth } from '@/context/AuthContext';
-import type { Ingredient, Meal } from '@/data/meals';
+import { toListRows, type ListRow } from '@/data/listView';
+import { useMeals, type Meal } from '@/data/meals';
+import { usePlanner } from '@/data/usePlanner';
 import { supabase } from '@/lib/supabase';
-
-export type ListEntry = Ingredient & { checked: boolean };
 
 type PalengkitaState = {
   budget: number;
@@ -13,24 +13,26 @@ type PalengkitaState = {
   setTime: (v: number) => void;
   restriction: string;
   setRestriction: (v: string) => void;
-  list: ListEntry[];
+  list: ListRow[];
   addMeal: (m: Meal) => void;
-  toggleItem: (name: string) => void;
-  removeItem: (name: string) => void;
+  toggleItem: (ingredientId: number) => void;
+  removeItem: (ingredientId: number) => void;
   saved: string[];
   toggleSaved: (id: string) => void;
-  /** Keyed by `${dayOfMonth}-${Breakfast|Lunch|Dinner}`, value is a meal id. */
+  /** Keyed by `planKey(date, slot)`, value is a meal id. */
   plan: Record<string, string>;
-  schedule: (slot: string, id: string) => void;
+  /** `null` clears the slot. */
+  schedule: (date: string, slot: string, id: string | null) => void;
+  /** Changes waiting to reach the server, and whether the last attempt failed. */
+  pending: number;
+  offline: boolean;
 };
 
 const Context = createContext<PalengkitaState | null>(null);
 
 /**
- * Visit-only meal-planning state shared by every screen (preferences, My List,
- * saved meals, weekly plan). Mirrors the Lovable design's provider.
- * Budget, cooking time and dietary restriction are saved to the user's profile; the rest is still
- * in-memory (TODO: backend step 2, saved meals / schedule / list).
+ * Meal-planning state shared by every screen. Budget, cooking time and dietary restriction are saved to
+ * the user's profile; saved meals, the plan and the list are kept by `usePlanner` (phone first).
  */
 export function PalengkitaProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -38,12 +40,10 @@ export function PalengkitaProvider({ children }: { children: ReactNode }) {
   const [budget, setBudget] = useState(100);
   const [time, setTime] = useState(60);
   const [restriction, setRestriction] = useState('');
-  const [list, setList] = useState<ListEntry[]>([]);
-  const [saved, setSaved] = useState<string[]>([]);
-  const [plan, setPlan] = useState<Record<string, string>>({
-    '12-Lunch': 'sinigang',
-    '12-Dinner': 'torta',
-  });
+  const { data, pending, offline, dispatch } = usePlanner(userId);
+  const { meals } = useMeals();
+  const list = useMemo(() => toListRows(data.list, meals), [data.list, meals]);
+  const { saved, plan } = data;
 
   // Load this user's saved preferences, then save changes back (debounced). Saving waits for a
   // successful load so a failed request can't overwrite real preferences with the defaults.
@@ -103,22 +103,24 @@ export function PalengkitaProvider({ children }: { children: ReactNode }) {
       setRestriction,
       list,
       addMeal: (m) =>
-        setList((prev) => [
-          ...prev,
-          ...m.ingredients
-            .filter((i) => !prev.some((p) => p.name === i.name))
-            .map((i) => ({ ...i, checked: false })),
-        ]),
-      toggleItem: (name) =>
-        setList((prev) => prev.map((i) => (i.name === name ? { ...i, checked: !i.checked } : i))),
-      removeItem: (name) => setList((prev) => prev.filter((i) => i.name !== name)),
+        dispatch({
+          type: 'add',
+          meal: m.id,
+          items: m.ingredients.map((i) => ({ ingredientId: i.id, quantity: i.quantity })),
+        }),
+      toggleItem: (ingredientId) => {
+        const item = data.list.find((i) => i.ingredientId === ingredientId);
+        if (item) dispatch({ type: 'check', ingredientId, checked: !item.checked });
+      },
+      removeItem: (ingredientId) => dispatch({ type: 'remove', ingredientId }),
       saved,
-      toggleSaved: (id) =>
-        setSaved((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id])),
+      toggleSaved: (id) => dispatch({ type: 'save', meal: id, on: !saved.includes(id) }),
       plan,
-      schedule: (slot, id) => setPlan((prev) => ({ ...prev, [slot]: id })),
+      schedule: (date, slot, meal) => dispatch({ type: 'plan', date, slot, meal }),
+      pending,
+      offline,
     }),
-    [budget, time, restriction, list, saved, plan],
+    [budget, time, restriction, list, data.list, saved, plan, pending, offline, dispatch],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

@@ -3,14 +3,20 @@
  * prices; allergens are derived from ingredients. This file maps rows to the shapes the UI renders and
  * exposes `useMeals()`.
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import type { ImageSource } from 'expo-image';
 
 import { mealImageUrl, supabase } from '@/lib/supabase';
 
 export type Ingredient = {
+  id: number;
   name: string;
   amount: string;
+  /** In `unit`, for the full recipe. */
+  quantity: number;
+  unit: 'g' | 'ml' | 'pc';
+  centavos: number;
   /** Whole pesos, for the full recipe (not per serving). */
   price: number;
   emoji: string;
@@ -48,7 +54,16 @@ type MealRow = {
   price_centavos: number;
   categories: string[];
   allergens: string[];
-  ingredients: { name: string; amount: string; price_centavos: number; emoji: string; optional: boolean }[];
+  ingredients: {
+    id: number;
+    name: string;
+    amount: string;
+    quantity: number;
+    unit: 'g' | 'ml' | 'pc';
+    price_centavos: number;
+    emoji: string;
+    optional: boolean;
+  }[];
   steps: string[];
 };
 
@@ -80,8 +95,12 @@ function toMeal(row: MealRow): Meal {
     category: row.categories,
     allergens: row.allergens,
     ingredients: row.ingredients.map((i) => ({
+      id: i.id,
       name: i.name,
       amount: i.amount,
+      quantity: Number(i.quantity),
+      unit: i.unit,
+      centavos: i.price_centavos,
       price: pesos(i.price_centavos),
       emoji: i.emoji,
       optional: i.optional,
@@ -93,15 +112,45 @@ function toMeal(row: MealRow): Meal {
 async function fetchMeals(): Promise<Meal[]> {
   const { data, error } = await supabase.from('meal_catalog').select('*').order('id');
   if (error) throw error;
-  return (data as MealRow[]).map(toMeal);
+  const rows = data as MealRow[];
+  // There are always recipes for a signed-in user. None means the request went out before the token was
+  // renewed, so keep what we have and try again.
+  if (!rows.length) throw new Error('No recipes returned');
+  AsyncStorage.setItem(CACHE_KEY, JSON.stringify(rows)).catch(() => {});
+  return rows.map(toMeal);
+}
+
+/** The last recipes fetched, so the app still has them with no signal. */
+const CACHE_KEY = 'palengkita.meals.v2';
+
+async function readCachedMeals(): Promise<Meal[]> {
+  const raw = await AsyncStorage.getItem(CACHE_KEY);
+  return raw ? (JSON.parse(raw) as MealRow[]).map(toMeal) : [];
 }
 
 const NO_MEALS: Meal[] = [];
 
-/** All meals. `isLoading` replaces the old fake-latency skeleton flag. */
+/** All meals. The saved copy shows until the server answers. */
 export function useMeals() {
-  const query = useQuery({ queryKey: ['meals'], queryFn: fetchMeals, staleTime: 5 * 60_000 });
-  return { ...query, meals: query.data ?? NO_MEALS };
+  const query = useQuery({
+    queryKey: ['meals'],
+    queryFn: fetchMeals,
+    staleTime: 5 * 60_000,
+    refetchInterval: (q) => (q.state.status === 'error' ? 15_000 : false),
+  });
+  const cached = useQuery({
+    queryKey: ['meals-cache'],
+    queryFn: readCachedMeals,
+    staleTime: Infinity,
+    networkMode: 'always',
+  });
+  const fallback = cached.data?.length ? cached.data : undefined;
+  return {
+    ...query,
+    meals: query.data ?? fallback ?? NO_MEALS,
+    isLoading: query.isLoading && !fallback,
+    isError: query.isError && !fallback,
+  };
 }
 
 export function filterMeals(

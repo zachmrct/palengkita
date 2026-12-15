@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { supabase } from '@/lib/supabase';
+import { SESSION_KEY, supabase } from '@/lib/supabase';
 
 export type User = {
   id: string;
@@ -107,15 +107,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    Promise.all([supabase.auth.getSession(), AsyncStorage.getItem(RECOVERY_KEY)])
-      .then(([{ data }, flag]) => {
-        setUser(toUser(data.session));
-        if (flag && data.session) setRecoveringState(true);
+    // Start from the stored session: with an expired token and no signal the library reports "no
+    // session", which would lock the user out of their list. A session the server has rejected is
+    // removed by the library, which arrives below as SIGNED_OUT.
+    Promise.all([AsyncStorage.getItem(SESSION_KEY), AsyncStorage.getItem(RECOVERY_KEY)])
+      .then(async ([raw, flag]) => {
+        const stored = raw ? (JSON.parse(raw) as Session) : (await supabase.auth.getSession()).data.session;
+        setUser(toUser(stored));
+        if (flag && stored) setRecoveringState(true);
       })
       .catch(() => setUser(null))
       .finally(() => setInitializing(false));
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // The stored session above already covers startup.
+      if (event === 'INITIAL_SESSION' && !session) return;
       setUser(toUser(session));
       // Web reads the reset link itself and reports it here.
       if (event === 'PASSWORD_RECOVERY') setRecovering(true).catch(() => {});

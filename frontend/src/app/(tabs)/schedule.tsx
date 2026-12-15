@@ -11,21 +11,25 @@ import { Select } from '@/components/kit/Select';
 import { Em, Eyebrow, Greeting, H2, SectionHeading, TextLink, typography } from '@/components/kit/Typography';
 import { usePalengkita } from '@/context/PalengkitaContext';
 import { filterMeals, useMeals } from '@/data/meals';
+import { planKey } from '@/data/planner';
 import { ds, fonts } from '@/theme';
+import { dateKey, weekLabel, weekOf } from '@/utils/dates';
 
 const TIME_OPTIONS = [
   { label: '20 minutes', value: 20 },
   { label: '30 minutes', value: 30 },
   { label: 'Up to 1 hour', value: 60 },
 ];
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner'];
 const SLOT_TIMES = ['7:00 AM', '12:00 PM', '6:30 PM'];
 
 export default function ScheduleScreen() {
   const { plan, schedule, budget, time, setTime, restriction } = usePalengkita();
   const { meals } = useMeals();
-  const [day, setDay] = useState(12);
+  const week = weekOf();
+  const [picked, setDay] = useState(() => dateKey(new Date()));
+  // A new week may have started since the screen was opened.
+  const day = week.find((d) => d.key === picked) ?? week.find((d) => d.isToday)!;
   const [slot, setSlot] = useState('');
 
   return (
@@ -37,7 +41,7 @@ export default function ScheduleScreen() {
       <Greeting
         icon={CalendarDays}
         iconSize={15}
-        eyebrow="NOVEMBER 9–15, 2026"
+        eyebrow={weekLabel(week)}
         title={
           <>
             Your <Em>schedule.</Em>
@@ -63,29 +67,29 @@ export default function ScheduleScreen() {
       </View>
 
       <View style={styles.days}>
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => {
-          const active = day === i + 9;
+        {week.map((d) => {
+          const active = d.key === day.key;
           return (
             <Pressable
-              key={d}
-              onPress={() => setDay(i + 9)}
+              key={d.key}
+              onPress={() => setDay(d.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               style={[styles.day, active && styles.dayActive]}
             >
-              <Text style={[styles.dayName, active && styles.dayActiveText]}>{d}</Text>
-              <Text style={[styles.dayNumber, active && styles.dayActiveText]}>{i + 9}</Text>
+              <Text style={[styles.dayName, active && styles.dayActiveText]}>{d.weekday.slice(0, 3)}</Text>
+              <Text style={[styles.dayNumber, active && styles.dayActiveText]}>{d.date}</Text>
             </Pressable>
           );
         })}
       </View>
 
       <H2 size={24} style={{ marginTop: 30, marginBottom: 22 }}>
-        {`${WEEKDAYS[day - 9]}, November ${day}`}
+        {`${day.weekday}, ${day.month} ${day.date}`}
       </H2>
 
       {SLOTS.map((s, i) => {
-        const m = meals.find((x) => x.id === plan[`${day}-${s}`]);
+        const m = meals.find((x) => x.id === plan[planKey(day.key, s)]);
         return (
           <View key={s} style={styles.slot}>
             <SectionHeading
@@ -116,6 +120,16 @@ export default function ScheduleScreen() {
                   </View>
                 </Pressable>
               </Link>
+            ) : null}
+            {m ? (
+              <Button
+                variant="ghost"
+                icon={X}
+                label="Remove"
+                accessibilityLabel={`Remove ${s}`}
+                onPress={() => schedule(day.key, s, null)}
+                style={styles.remove}
+              />
             ) : (
               <Text style={styles.emptySlot}>Something delicious belongs here.</Text>
             )}
@@ -141,7 +155,7 @@ export default function ScheduleScreen() {
                   key={m.id}
                   accessibilityRole="button"
                   onPress={() => {
-                    schedule(`${day}-${slot}`, m.id);
+                    schedule(day.key, slot, m.id);
                     setSlot('');
                   }}
                   style={({ pressed }) => [styles.option, pressed && { opacity: 0.75 }]}
@@ -205,6 +219,7 @@ const styles = StyleSheet.create({
   scheduledMeta: { fontFamily: fonts.sans, fontSize: 11, color: ds.mutedForeground, marginTop: 7 },
   onMenu: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 7 },
   onMenuText: { fontFamily: fonts.sans, fontSize: 10, color: ds.green },
+  remove: { alignSelf: 'flex-end', marginTop: 6 },
   emptySlot: { fontFamily: fonts.sans, fontSize: 12, color: ds.mutedForeground, paddingVertical: 20 },
 
   backdrop: { flex: 1, backgroundColor: ds.scrim, alignItems: 'center', justifyContent: 'center', padding: 20 },

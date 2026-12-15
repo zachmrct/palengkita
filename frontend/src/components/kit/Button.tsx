@@ -1,4 +1,4 @@
-import { Link, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
@@ -65,7 +65,8 @@ export function Button({
 
   const pressable = (
     <Pressable
-      onPress={onPress}
+      // Not `<Link asChild>`: it drops the pressed-state style function, leaving the button unstyled.
+      onPress={href ? () => router.navigate(href) : onPress}
       disabled={disabled}
       accessibilityRole={href ? 'link' : accessibilityRole}
       accessibilityLabel={accessibilityLabel}
@@ -85,13 +86,6 @@ export function Button({
     </Pressable>
   );
 
-  if (href) {
-    return (
-      <Link href={href} asChild>
-        {pressable}
-      </Link>
-    );
-  }
   return pressable;
 }
 

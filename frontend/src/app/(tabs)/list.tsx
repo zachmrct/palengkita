@@ -10,7 +10,7 @@ import { usePalengkita } from '@/context/PalengkitaContext';
 import { ds, fonts } from '@/theme';
 
 export default function ListScreen() {
-  const { list, toggleItem, removeItem } = usePalengkita();
+  const { list, toggleItem, removeItem, pending, offline } = usePalengkita();
   const checkedCount = list.filter((i) => i.checked).length;
   const remaining = list.filter((i) => !i.checked).reduce((sum, i) => sum + i.price, 0);
 
@@ -27,6 +27,14 @@ export default function ListScreen() {
         subtitle="Fresh ingredients for your next lutong bahay."
       />
 
+      {offline ? (
+        <Text style={styles.offline}>
+          {pending
+            ? 'No signal. Your changes are saved on this phone and will sync later.'
+            : 'No signal. Showing the list saved on this phone.'}
+        </Text>
+      ) : null}
+
       {list.length > 0 ? (
         <>
           <View style={styles.summary}>
@@ -36,9 +44,9 @@ export default function ListScreen() {
 
           <View>
             {list.map((i) => (
-              <View key={i.name} style={styles.item}>
+              <View key={i.ingredientId} style={styles.item}>
                 <Pressable
-                  onPress={() => toggleItem(i.name)}
+                  onPress={() => toggleItem(i.ingredientId)}
                   accessibilityRole="checkbox"
                   accessibilityLabel={`${i.name}, ${i.amount}`}
                   accessibilityState={{ checked: i.checked }}
@@ -46,9 +54,12 @@ export default function ListScreen() {
                 >
                   <Checkbox checked={i.checked} />
                   <Text style={styles.emoji}>{i.emoji}</Text>
-                  <View style={{ gap: 5 }}>
+                  <View style={{ flex: 1, gap: 5 }}>
                     <Text style={[styles.name, i.checked && styles.struck]}>{i.name}</Text>
-                    <Text style={[styles.amount, i.checked && styles.struck]}>{i.amount}</Text>
+                    <Text style={[styles.amount, i.checked && styles.struck]}>
+                      {i.optional ? `${i.amount} · optional` : i.amount}
+                    </Text>
+                    <Text style={styles.amount}>{`For ${i.meals.join(', ')}`}</Text>
                   </View>
                 </Pressable>
                 <PText style={styles.price}>{`₱${i.price}`}</PText>
@@ -57,7 +68,7 @@ export default function ListScreen() {
                   size="icon"
                   icon={Trash2}
                   accessibilityLabel={`Remove ${i.name}`}
-                  onPress={() => removeItem(i.name)}
+                  onPress={() => removeItem(i.ingredientId)}
                 />
               </View>
             ))}
@@ -88,6 +99,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  offline: { fontFamily: fonts.sansMedium, fontSize: 12, color: ds.mutedForeground, marginBottom: 16 },
   summaryText: { fontFamily: fonts.sans, fontSize: 11, color: ds.foreground },
   summaryTotal: { fontFamily: fonts.sansBold, fontSize: 24, color: ds.foreground },
   item: {

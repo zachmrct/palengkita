@@ -32,6 +32,8 @@ import { useAuth } from '@/context/AuthContext';
 import { usePalengkita } from '@/context/PalengkitaContext';
 import { filterMeals, useMeals, type Meal } from '@/data/meals';
 import { prefetchMealImages } from '@/data/prefetch';
+import { planKey } from '@/data/planner';
+import { weekOf } from '@/utils/dates';
 import { ds, fonts } from '@/theme';
 
 import { MealCard, MealRowCard, ROW_CARD_HEIGHT } from './MealCard';
@@ -99,7 +101,7 @@ function StackedCard({ meal, index, scrollY, pinAt }: { meal: Meal; index: numbe
 
 /** Home (`home`) and Recipes share this: greeting, search, filters, recommendations. */
 export function MealBrowser({ home = false }: { home?: boolean }) {
-  const { budget, setBudget, time, setTime, restriction, setRestriction } = usePalengkita();
+  const { budget, setBudget, time, setTime, restriction, setRestriction, plan } = usePalengkita();
   const { user } = useAuth();
   const { compact, padX } = useShell();
   const [query, setQuery] = useState('');
@@ -115,7 +117,9 @@ export function MealBrowser({ home = false }: { home?: boolean }) {
 
   const results = filterMeals(meals, budget, time, restriction, query, category);
   const firstName = (user?.name ?? 'Kaibigan').split(' ')[0] ?? 'Kaibigan';
-  const nextMeal = meals.find((m) => m.id === 'torta');
+  const week = weekOf();
+  const today = week.find((d) => d.isToday)!;
+  const dinner = meals.find((m) => m.id === plan[planKey(today.key, 'Dinner')]);
 
   const greeting = (
     <Greeting
@@ -331,25 +335,27 @@ export function MealBrowser({ home = false }: { home?: boolean }) {
       </SectionHeading>
 
       <View style={styles.days}>
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => (
-          <Link key={i} href="/schedule" asChild>
-            <Pressable accessibilityRole="link" style={StyleSheet.flatten([styles.day, i === 3 && styles.dayActive])}>
-              <Text style={[styles.dayName, i === 3 && styles.dayActiveText]}>{day}</Text>
-              <Text style={[styles.dayNumber, i === 3 && styles.dayActiveText]}>{i + 9}</Text>
-              {i === 3 ? <View style={styles.dayDot} /> : null}
+        {week.map((d) => (
+          <Link key={d.key} href="/schedule" asChild>
+            <Pressable accessibilityRole="link" style={StyleSheet.flatten([styles.day, d.isToday && styles.dayActive])}>
+              <Text style={[styles.dayName, d.isToday && styles.dayActiveText]}>{d.weekday.charAt(0)}</Text>
+              <Text style={[styles.dayNumber, d.isToday && styles.dayActiveText]}>{d.date}</Text>
+              {d.isToday ? <View style={styles.dayDot} /> : null}
             </Pressable>
           </Link>
         ))}
       </View>
 
       <View style={styles.nextMeal}>
-        {nextMeal ? (
-          <Image source={nextMeal.image} contentFit="contain" accessibilityLabel="Tortang Talong" style={styles.nextImage} />
+        {dinner ? (
+          <Image source={dinner.image} contentFit="contain" accessibilityLabel={dinner.name} style={styles.nextImage} />
         ) : null}
         <View style={{ flex: 1 }}>
           <Text style={styles.nextEyebrow}>TONIGHT’S DINNER · 6:30 PM</Text>
-          <Text style={styles.nextTitle}>Tortang Talong</Text>
-          <PText style={styles.nextMeta}>20 min · ₱30 / serving</PText>
+          <Text style={styles.nextTitle}>{dinner?.name ?? 'Nothing planned yet'}</Text>
+          <PText style={styles.nextMeta}>
+            {dinner ? `${dinner.minutes} min · ₱${dinner.price} / serving` : 'Pick something for tonight.'}
+          </PText>
         </View>
         <Link href="/schedule" asChild>
           <Pressable accessibilityRole="link" accessibilityLabel="View dinner schedule">
