@@ -6,13 +6,17 @@ import { ChangePasswordSection } from '@/components/ChangePasswordSection';
 import { TextField } from '@/components/TextField';
 import { Button } from '@/components/kit/Button';
 import { Screen } from '@/components/kit/Screen';
+import { Select } from '@/components/kit/Select';
 import { H2, typography } from '@/components/kit/Typography';
 import { useAuth } from '@/context/AuthContext';
+import { useShoppingLocation } from '@/context/LocationContext';
+import { CITIES, matchCity } from '@/data/places';
 import { ds, fonts } from '@/theme';
 
 export default function EditProfileScreen() {
   const router = useRouter();
   const { user, updateProfile } = useAuth();
+  const { city: here } = useShoppingLocation();
 
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
@@ -23,9 +27,9 @@ export default function EditProfileScreen() {
   useFocusEffect(
     useCallback(() => {
       setName(user?.name ?? '');
-      setCity(user?.city ?? '');
+      setCity(matchCity(user?.city) ?? here);
       setErrors({});
-    }, [user?.name, user?.city]),
+    }, [user?.name, user?.city, here]),
   );
 
   const close = () => router.navigate('/profile');
@@ -67,15 +71,12 @@ export default function EditProfileScreen() {
       </View>
 
       <View style={styles.field}>
-        <TextField
+        <Text style={styles.label}>City</Text>
+        <Select
           label="City"
-          placeholder="Quezon City"
           value={city}
-          onChangeText={setCity}
-          maxLength={60}
-          autoCapitalize="words"
-          textContentType="addressCity"
-          editable={!saving}
+          options={CITIES.map((c) => ({ label: c.name, value: c.name }))}
+          onChange={setCity}
         />
       </View>
 
@@ -95,6 +96,14 @@ export default function EditProfileScreen() {
 const styles = StyleSheet.create({
   title: { marginBottom: 24 },
   field: { marginBottom: 22 },
+  label: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 10,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: ds.green,
+    marginBottom: 8,
+  },
   error: { marginTop: 12, fontFamily: fonts.sansMedium, fontSize: 12, color: ds.destructive },
   actions: { gap: 10, marginTop: 30 },
 });

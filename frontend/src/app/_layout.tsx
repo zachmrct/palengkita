@@ -20,6 +20,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BrandSplash } from '@/components/BrandSplash';
 import { DishFlightProvider } from '@/components/meals/DishFlight';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { LocationProvider } from '@/context/LocationContext';
 import { PalengkitaProvider } from '@/context/PalengkitaContext';
 import { ds } from '@/theme';
 
@@ -97,10 +98,12 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <PalengkitaProvider>
-            <DishFlightProvider>
-              <RootStack />
-            </DishFlightProvider>
-            {splashDone ? null : <BrandSplash onDone={finishSplash} />}
+            <LocationProvider>
+              <DishFlightProvider>
+                <RootStack />
+              </DishFlightProvider>
+              {splashDone ? null : <BrandSplash onDone={finishSplash} />}
+            </LocationProvider>
           </PalengkitaProvider>
         </AuthProvider>
       </QueryClientProvider>

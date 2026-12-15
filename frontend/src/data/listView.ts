@@ -8,6 +8,9 @@ export type ListRow = {
   name: string;
   emoji: string;
   amount: string;
+  /** Total in the ingredient's base unit, and the city price for one of them. */
+  quantity: number;
+  unitCentavos: number;
   /** Whole pesos for the combined amount. */
   price: number;
   optional: boolean;
@@ -74,15 +77,18 @@ export function toListRows(list: ListItem[], meals: Meal[]): ListRow[] {
     const [first] = uses;
     if (!first) continue;
 
+    const quantity = uses.reduce((sum, u) => sum + u.quantity, 0);
+    const centavos = uses.reduce((sum, u) => sum + (u.quantity * u.ingredient.centavos) / u.ingredient.quantity, 0);
+
     rows.push({
       ingredientId: item.ingredientId,
       checked: item.checked,
       name: first.ingredient.name,
       emoji: first.ingredient.emoji,
       amount: combine(uses),
-      price: Math.round(
-        uses.reduce((sum, u) => sum + (u.quantity * u.ingredient.centavos) / u.ingredient.quantity, 0) / 100,
-      ),
+      quantity,
+      unitCentavos: centavos / quantity,
+      price: Math.round(centavos / 100),
       optional: uses.every((u) => u.ingredient.optional),
       meals: uses.map((u) => u.meal.name),
     });

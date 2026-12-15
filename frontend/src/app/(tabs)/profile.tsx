@@ -10,6 +10,7 @@ import { Select } from '@/components/kit/Select';
 import { Em, Greeting, H2, SectionHeading, typography } from '@/components/kit/Typography';
 import { MealGrid, RESTRICTION_OPTIONS } from '@/components/meals/MealBrowser';
 import { useAuth } from '@/context/AuthContext';
+import { useShoppingLocation } from '@/context/LocationContext';
 import { usePalengkita } from '@/context/PalengkitaContext';
 import { useMeals } from '@/data/meals';
 import { ds, fonts } from '@/theme';
@@ -24,6 +25,7 @@ export default function ProfileScreen() {
   const { budget, setBudget, time, setTime, restriction, setRestriction, saved } = usePalengkita();
   const { user, signOut } = useAuth();
   const router = useRouter();
+  const { city } = useShoppingLocation();
   const { meals } = useMeals();
   const name = user?.name ?? 'Kaibigan';
   const firstName = name.split(' ')[0] ?? name;
@@ -46,7 +48,7 @@ export default function ProfileScreen() {
         <Text style={styles.avatarBadge}>🌿</Text>
       </View>
       <H2 style={styles.center}>{name}</H2>
-      <Text style={styles.location}>{user?.city || 'Quezon City'}</Text>
+      <Text style={styles.location}>{city}</Text>
       <Button variant="outline" label="Edit profile" onPress={() => router.navigate('/edit-profile')} style={styles.edit} />
 
       <View style={styles.preferences}>

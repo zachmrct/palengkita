@@ -3,15 +3,15 @@ import { WebView } from 'react-native-webview';
 
 import { ds, fonts } from '@/theme';
 
-import { MARKET_MAP_HEIGHT, MARKET_MAP_HTML } from './marketMapHtml';
+import { MARKET_MAP_HEIGHT } from './marketMapHtml';
 
 /** Native map: the design's Leaflet + OpenStreetMap view inside a WebView. */
-export default function MarketMap() {
+export default function MarketMap({ html }: { html: string }) {
   return (
     <View style={styles.wrap}>
       <WebView
         originWhitelist={['*']}
-        source={{ html: MARKET_MAP_HTML, baseUrl: 'https://localhost/' }}
+        source={{ html, baseUrl: 'https://localhost/' }}
         style={styles.map}
         javaScriptEnabled
         domStorageEnabled
@@ -21,7 +21,7 @@ export default function MarketMap() {
             <Text style={styles.loadingText}>Loading map…</Text>
           </View>
         )}
-        accessibilityLabel="Market map centered on Quezon City"
+        accessibilityLabel="Map of Quezon City markets"
       />
     </View>
   );

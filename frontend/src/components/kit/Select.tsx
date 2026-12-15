@@ -1,6 +1,6 @@
 import { Check, ChevronDown } from 'lucide-react-native';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ds, fonts } from '@/theme';
 
@@ -48,6 +48,7 @@ export function Select<T extends string | number>({
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close">
           <View style={styles.sheet}>
             <Text style={styles.title}>{label}</Text>
+            <ScrollView style={styles.list}>
             {options.map((o) => {
               const selected = o.value === value;
               return (
@@ -66,6 +67,7 @@ export function Select<T extends string | number>({
                 </Pressable>
               );
             })}
+            </ScrollView>
           </View>
         </Pressable>
       </Modal>
@@ -99,6 +101,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 24,
   },
+  list: { flexGrow: 0, maxHeight: 420 },
   title: { fontFamily: fonts.serif, fontSize: 25, lineHeight: 31, color: ds.foreground, marginBottom: 8 },
   option: {
     flexDirection: 'row',
