@@ -1,6 +1,7 @@
 import Slider from '@react-native-community/slider';
 import { Clock3, Heart, Leaf, UserRound, Wallet } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
 import { PText } from '@/components/PText';
 import { Button } from '@/components/kit/Button';
@@ -22,6 +23,7 @@ const TIME_OPTIONS = [
 export default function ProfileScreen() {
   const { budget, setBudget, time, setTime, restriction, setRestriction, saved } = usePalengkita();
   const { user, signOut } = useAuth();
+  const router = useRouter();
   const { meals } = useMeals();
   const name = user?.name ?? 'Kaibigan';
   const firstName = name.split(' ')[0] ?? name;
@@ -44,7 +46,8 @@ export default function ProfileScreen() {
         <Text style={styles.avatarBadge}>🌿</Text>
       </View>
       <H2 style={styles.center}>{name}</H2>
-      <Text style={styles.location}>Quezon City</Text>
+      <Text style={styles.location}>{user?.city || 'Quezon City'}</Text>
+      <Button variant="outline" label="Edit profile" onPress={() => router.navigate('/edit-profile')} style={styles.edit} />
 
       <View style={styles.preferences}>
         <H2 style={{ marginBottom: 20 }}>My food preferences</H2>
@@ -132,6 +135,7 @@ const styles = StyleSheet.create({
     color: ds.mutedForeground,
     marginTop: 7,
   },
+  edit: { alignSelf: 'center', marginTop: 16 },
   preferences: { marginVertical: 35 },
   pref: { paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: ds.border },
   prefHead: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 15 },

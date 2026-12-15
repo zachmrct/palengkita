@@ -51,6 +51,7 @@ export function Screen({ children }: { children: ReactNode }) {
       <View style={styles.shell}>
         <ScrollView
           contentContainerStyle={{ paddingTop: insets.top }}
+          automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

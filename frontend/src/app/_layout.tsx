@@ -30,7 +30,7 @@ const queryClient = new QueryClient({
 });
 
 function RootStack() {
-  const { user, initializing } = useAuth();
+  const { user, initializing, recovering } = useAuth();
   const queryClient = useQueryClient();
 
   // Drop one user's cached data when they sign out.
@@ -54,10 +54,16 @@ function RootStack() {
         <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
         <Stack.Screen name="login" />
         <Stack.Screen name="signup" />
+        <Stack.Screen name="forgot-password" />
+      </Stack.Protected>
+
+      {/* Opened from a reset link: nothing else until a new password is chosen */}
+      <Stack.Protected guard={!!user && recovering}>
+        <Stack.Screen name="new-password" options={{ animation: 'fade' }} />
       </Stack.Protected>
 
       {/* Signed in */}
-      <Stack.Protected guard={!!user}>
+      <Stack.Protected guard={!!user && !recovering}>
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       </Stack.Protected>
     </Stack>

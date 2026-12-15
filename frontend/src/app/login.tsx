@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AuthShell } from '@/components/AuthShell';
@@ -97,10 +97,7 @@ export default function LoginScreen() {
               hitSlop={8}
               accessibilityRole="link"
               accessibilityLabel="Forgot password?"
-              onPress={() =>
-                // TODO: password reset flow (supabase.auth.resetPasswordForEmail + a deep-link screen).
-                Alert.alert('Forgot password?', 'Password reset is coming soon.')
-              }
+              onPress={() => router.push({ pathname: '/forgot-password', params: { email: identifier.trim() } })}
             >
               <Text style={styles.forgot}>Forgot password?</Text>
             </Pressable>
