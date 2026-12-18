@@ -1,6 +1,6 @@
 # Recording market prices
 
-Run these in the Supabase dashboard's SQL editor. Only the project owner can; the app cannot write prices.
+Run these in the Supabase dashboard's SQL editor. Only the project owner can record prices directly; the app can only send reports for review (below).
 
 ```sql
 -- market slug, ingredient, quantity (in the ingredient's unit), pesos paid for that quantity
@@ -31,3 +31,18 @@ To remove a mistake, set it to `rejected`:
 ```sql
 update public.price_reports set status = 'rejected' where id = 123;
 ```
+
+## Approving user reports
+
+Prices sent from the app (Markets tab, tag icon) arrive as `pending` and don't count until you approve them. The prices are per kg, liter or piece.
+
+```sql
+-- what is waiting, oldest first (pesos_per_kg_l_or_pc is for comparing with other markets)
+select * from public.pending_price_reports;
+
+-- approve or reject
+update public.price_reports set status = 'approved' where id = 123;
+update public.price_reports set status = 'rejected' where id in (124, 125);
+```
+
+Check a report against what you know before approving it: a typo like 38 for 380 would pull the shared price down. An account can send at most 30 reports a day.
