@@ -25,6 +25,7 @@ export default function TabsLayout() {
         away, so card links never opened. <TabBar> already omits routes that aren't in its TABS map.
       */}
       <Tabs.Screen name="edit-profile" options={{ title: 'Edit profile', animation: 'shift' }} />
+      <Tabs.Screen name="report-price" options={{ title: 'Report a price', animation: 'shift' }} />
       <Tabs.Screen name="schedule" options={{ title: 'Schedule', animation: 'shift' }} />
       {/* Recipe fades in because the tapped card's dish flies onto its plate (DishFlight). */}
       <Tabs.Screen name="recipe/[id]" options={{ title: 'Recipe', animation: 'fade' }} />

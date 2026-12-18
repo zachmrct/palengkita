@@ -1,4 +1,5 @@
-import { ArrowUpRight, MapPin, Navigation, Search, Store } from 'lucide-react-native';
+import { ArrowUpRight, MapPin, Navigation, Search, Store, Tag } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -37,6 +38,7 @@ const shortDate = (iso: string) => {
 };
 
 export default function MarketsScreen() {
+  const router = useRouter();
   const [sort, setSort] = useState('Nearest');
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('all');
@@ -163,6 +165,13 @@ export default function MarketsScreen() {
                   : 'No prices reported yet'}
             </Text>
           </View>
+          <Button
+            variant="ghost"
+            size="icon"
+            icon={Tag}
+            accessibilityLabel={`Report a price at ${m.name}`}
+            onPress={() => router.navigate({ pathname: '/report-price', params: { market: m.slug } })}
+          />
           <Pressable
             onPress={() => Linking.openURL(osmUrl(m))}
             accessibilityRole="link"
