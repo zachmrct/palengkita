@@ -1,4 +1,6 @@
 import {
+  BricolageGrotesque_500Medium,
+  BricolageGrotesque_600SemiBold,
   BricolageGrotesque_700Bold,
   BricolageGrotesque_800ExtraBold,
 } from '@expo-google-fonts/bricolage-grotesque';
@@ -11,43 +13,72 @@ import {
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { BrandSplash } from '@/components/BrandSplash';
+import { DishFlightProvider } from '@/components/meals/DishFlight';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
-import { colors } from '@/theme';
+import { LocationProvider } from '@/context/LocationContext';
+import { PalengkitaProvider } from '@/context/PalengkitaContext';
+import { ds } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 2 } },
+});
+
 function RootStack() {
-  const { user } = useAuth();
+  const { user, initializing, recovering } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Drop one user's cached data when they sign out.
+  useEffect(() => {
+    if (!initializing && !user) queryClient.clear();
+  }, [initializing, user, queryClient]);
+
+  // Hold on the splash until the saved session is read, so signed-in users don't flash the welcome screen.
+  if (initializing) return null;
 
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: colors.cream },
+        contentStyle: { backgroundColor: ds.background },
         animation: 'slide_from_right',
       }}
     >
-      <Stack.Screen name="index" options={{ animation: 'none' }} />
-
       {/* Signed out */}
       <Stack.Protected guard={!user}>
-        <Stack.Screen name="login" options={{ animation: 'fade' }} />
+        <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
+        <Stack.Screen name="login" />
         <Stack.Screen name="signup" />
+        <Stack.Screen name="forgot-password" />
+      </Stack.Protected>
+
+      {/* Opened from a reset link: nothing else until a new password is chosen */}
+      <Stack.Protected guard={!!user && recovering}>
+        <Stack.Screen name="new-password" options={{ animation: 'fade' }} />
       </Stack.Protected>
 
       {/* Signed in */}
-      <Stack.Protected guard={!!user}>
-        <Stack.Screen name="home" options={{ animation: 'fade' }} />
+      <Stack.Protected guard={!!user && !recovering}>
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       </Stack.Protected>
+
+      {/* Readable signed in or out */}
+      <Stack.Screen name="terms" />
+      <Stack.Screen name="privacy" />
     </Stack>
   );
 }
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_500Medium,
+    BricolageGrotesque_600SemiBold,
     BricolageGrotesque_700Bold,
     BricolageGrotesque_800ExtraBold,
     Figtree_400Regular,
@@ -57,6 +88,8 @@ export default function RootLayout() {
   });
 
   const ready = fontsLoaded || !!fontError;
+  const [splashDone, setSplashDone] = useState(false);
+  const finishSplash = useCallback(() => setSplashDone(true), []);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -66,9 +99,18 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <RootStack />
-      </AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <PalengkitaProvider>
+            <LocationProvider>
+              <DishFlightProvider>
+                <RootStack />
+              </DishFlightProvider>
+              {splashDone ? null : <BrandSplash onDone={finishSplash} />}
+            </LocationProvider>
+          </PalengkitaProvider>
+        </AuthProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

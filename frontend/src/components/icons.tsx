@@ -88,3 +88,7 @@ export function GoogleLogo({ size = 24 }: { size?: number }) {
     </Svg>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Icons for the signed-in app (home, recipe detail, tab bar)          */
+/* ------------------------------------------------------------------ */
