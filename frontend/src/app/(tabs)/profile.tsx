@@ -14,13 +14,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useShoppingLocation } from '@/context/LocationContext';
 import { usePalengkita } from '@/context/PalengkitaContext';
 import { useMeals } from '@/data/meals';
+import { TIME_OPTIONS } from '@/data/preferences';
 import { ds, fonts } from '@/theme';
-
-const TIME_OPTIONS = [
-  { label: '20 minutes', value: 20 },
-  { label: '30 minutes', value: 30 },
-  { label: 'Up to 1 hour', value: 60 },
-];
 
 export default function ProfileScreen() {
   const { budget, setBudget, time, setTime, restriction, setRestriction, saved } = usePalengkita();

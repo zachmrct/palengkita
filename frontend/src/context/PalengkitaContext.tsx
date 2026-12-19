@@ -13,6 +13,10 @@ type PalengkitaState = {
   setTime: (v: number) => void;
   restriction: string;
   setRestriction: (v: string) => void;
+  /** `null` until the profile has loaded. New accounts are `false` until they finish onboarding. */
+  onboarded: boolean | null;
+  /** Saves these preferences and marks onboarding done. Rejects if the save fails. */
+  finishOnboarding: (prefs: Preferences) => Promise<void>;
   list: ListRow[];
   addMeal: (m: Meal) => void;
   toggleItem: (ingredientId: number) => void;
@@ -28,6 +32,27 @@ type PalengkitaState = {
   offline: boolean;
 };
 
+export type Preferences = { budget: number; time: number; restriction: string };
+
+/** Writes preferences to the profile and replaces the user's allergen. Returns false if any step failed. */
+async function persistPreferences(userId: string, p: Preferences, extra: { onboarded?: boolean } = {}) {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ budget_centavos: Math.round(p.budget * 100), max_minutes: p.time, ...extra })
+    .eq('id', userId);
+  if (error) return false;
+  const cleared = await supabase.from('user_allergens').delete().eq('user_id', userId);
+  if (cleared.error) return false;
+  if (p.restriction) {
+    const { data: allergen } = await supabase.from('allergens').select('id').eq('name', p.restriction).single();
+    if (allergen) {
+      const added = await supabase.from('user_allergens').insert({ user_id: userId, allergen_id: allergen.id });
+      if (added.error) return false;
+    }
+  }
+  return true;
+}
+
 const Context = createContext<PalengkitaState | null>(null);
 
 /**
@@ -40,6 +65,9 @@ export function PalengkitaProvider({ children }: { children: ReactNode }) {
   const [budget, setBudget] = useState(100);
   const [time, setTime] = useState(60);
   const [restriction, setRestriction] = useState('');
+  // Keyed by user so a different account never inherits the last one's answer.
+  const [onboardedState, setOnboardedState] = useState<{ userId: string; value: boolean } | null>(null);
+  const onboarded = userId && onboardedState?.userId === userId ? onboardedState.value : null;
   const { data, pending, offline, dispatch } = usePlanner(userId);
   const { meals } = useMeals();
   const list = useMemo(() => toListRows(data.list, meals), [data.list, meals]);
@@ -55,10 +83,15 @@ export function PalengkitaProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       const [profile, allergens] = await Promise.all([
-        supabase.from('profiles').select('budget_centavos, max_minutes').eq('id', userId).single(),
+        supabase.from('profiles').select('budget_centavos, max_minutes, onboarded').eq('id', userId).single(),
         supabase.from('user_allergens').select('allergens(name)').eq('user_id', userId),
       ]);
-      if (cancelled || profile.error || allergens.error) return;
+      if (cancelled) return;
+      if (profile.error || allergens.error) {
+        // Can't tell (offline?): don't lock anyone out of the app behind the onboarding screen.
+        setOnboardedState({ userId, value: true });
+        return;
+      }
       const first = (allergens.data as unknown as { allergens: { name: string } | null }[])[0]?.allergens?.name ?? '';
       const nextBudget = profile.data.budget_centavos / 100;
       savedKey.current = `${nextBudget}|${profile.data.max_minutes}|${first}`;
@@ -66,7 +99,10 @@ export function PalengkitaProvider({ children }: { children: ReactNode }) {
       setTime(profile.data.max_minutes);
       setRestriction(first);
       setPrefsLoadedFor(userId);
-    })().catch(() => {});
+      setOnboardedState({ userId, value: profile.data.onboarded });
+    })().catch(() => {
+      if (!cancelled) setOnboardedState({ userId, value: true });
+    });
     return () => {
       cancelled = true;
     };
@@ -77,18 +113,7 @@ export function PalengkitaProvider({ children }: { children: ReactNode }) {
     const key = `${budget}|${time}|${restriction}`;
     if (key === savedKey.current) return;
     const timer = setTimeout(async () => {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ budget_centavos: Math.round(budget * 100), max_minutes: time })
-        .eq('id', userId);
-      if (error) return;
-      const cleared = await supabase.from('user_allergens').delete().eq('user_id', userId);
-      if (cleared.error) return;
-      if (restriction) {
-        const { data: allergen } = await supabase.from('allergens').select('id').eq('name', restriction).single();
-        if (allergen) await supabase.from('user_allergens').insert({ user_id: userId, allergen_id: allergen.id });
-      }
-      savedKey.current = key;
+      if (await persistPreferences(userId, { budget, time, restriction })) savedKey.current = key;
     }, 600);
     return () => clearTimeout(timer);
   }, [userId, prefsLoadedFor, budget, time, restriction]);
@@ -101,6 +126,16 @@ export function PalengkitaProvider({ children }: { children: ReactNode }) {
       setTime,
       restriction,
       setRestriction,
+      onboarded,
+      finishOnboarding: async (prefs) => {
+        if (!userId) return;
+        if (!(await persistPreferences(userId, prefs, { onboarded: true }))) throw new Error('save failed');
+        savedKey.current = `${prefs.budget}|${prefs.time}|${prefs.restriction}`;
+        setBudget(prefs.budget);
+        setTime(prefs.time);
+        setRestriction(prefs.restriction);
+        setOnboardedState({ userId, value: true });
+      },
       list,
       addMeal: (m) =>
         dispatch({
@@ -120,7 +155,7 @@ export function PalengkitaProvider({ children }: { children: ReactNode }) {
       pending,
       offline,
     }),
-    [budget, time, restriction, list, data.list, saved, plan, pending, offline, dispatch],
+    [budget, time, restriction, onboarded, userId, list, data.list, saved, plan, pending, offline, dispatch],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

@@ -21,7 +21,7 @@ import { BrandSplash } from '@/components/BrandSplash';
 import { DishFlightProvider } from '@/components/meals/DishFlight';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { LocationProvider } from '@/context/LocationContext';
-import { PalengkitaProvider } from '@/context/PalengkitaContext';
+import { PalengkitaProvider, usePalengkita } from '@/context/PalengkitaContext';
 import { ds } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -32,6 +32,7 @@ const queryClient = new QueryClient({
 
 function RootStack() {
   const { user, initializing, recovering } = useAuth();
+  const { onboarded } = usePalengkita();
   const queryClient = useQueryClient();
 
   // Drop one user's cached data when they sign out.
@@ -41,6 +42,8 @@ function RootStack() {
 
   // Hold on the splash until the saved session is read, so signed-in users don't flash the welcome screen.
   if (initializing) return null;
+  // Signed in but the profile hasn't said whether onboarding is done yet.
+  if (user && onboarded === null && !recovering) return null;
 
   return (
     <Stack
@@ -63,8 +66,13 @@ function RootStack() {
         <Stack.Screen name="new-password" options={{ animation: 'fade' }} />
       </Stack.Protected>
 
+      {/* Signed in, first time: choose preferences */}
+      <Stack.Protected guard={!!user && !recovering && onboarded === false}>
+        <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+      </Stack.Protected>
+
       {/* Signed in */}
-      <Stack.Protected guard={!!user && !recovering}>
+      <Stack.Protected guard={!!user && !recovering && onboarded === true}>
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       </Stack.Protected>
 
