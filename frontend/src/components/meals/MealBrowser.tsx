@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   Clock3,
+  Cookie,
   Leaf,
   Moon,
   Search,
@@ -47,7 +48,7 @@ const TIME_OPTIONS = [
 
 export const RESTRICTION_OPTIONS = [
   { label: 'No restrictions', value: '' },
-  ...['Pork', 'Shellfish', 'Egg', 'Soy'].map((x) => ({ label: `No ${x.toLowerCase()}`, value: x })),
+  ...['Pork', 'Shellfish', 'Egg', 'Soy', 'Fish', 'Peanut', 'Milk', 'Gluten'].map((x) => ({ label: `No ${x.toLowerCase()}`, value: x })),
 ];
 
 const TABS = [
@@ -55,6 +56,7 @@ const TABS = [
   { key: 'Breakfast', label: 'Breakfast', icon: Sunrise },
   { key: 'Lunch', label: 'Lunch', icon: Sun },
   { key: 'Dinner', label: 'Dinner', icon: Moon },
+  { key: 'Merienda', label: 'Merienda', icon: Cookie },
 ];
 
 /** 2-column recipe grid (`.meal-grid`): 12px columns, 22px rows. */

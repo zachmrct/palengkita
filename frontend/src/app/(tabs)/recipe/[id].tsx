@@ -332,10 +332,12 @@ function MealContent({ meal }: { meal: Meal }) {
           <Clock3 size={16} color={ds.foreground} />
           <Text style={styles.statText}>{`${meal.minutes} min`}</Text>
         </View>
-        <View style={styles.stat}>
-          <Flame size={16} color={ds.foreground} />
-          <Text style={styles.statText}>{`${meal.calories} kcal`}</Text>
-        </View>
+        {meal.calories != null && (
+          <View style={styles.stat}>
+            <Flame size={16} color={ds.foreground} />
+            <Text style={styles.statText}>{`${meal.calories} kcal`}</Text>
+          </View>
+        )}
         <View style={styles.stat}>
           <UsersRound size={16} color={ds.foreground} />
           <Text style={styles.statText}>2 servings</Text>
