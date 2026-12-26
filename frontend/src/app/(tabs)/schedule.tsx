@@ -20,8 +20,8 @@ const TIME_OPTIONS = [
   { label: '30 minutes', value: 30 },
   { label: 'Up to 1 hour', value: 60 },
 ];
-const SLOTS = ['Breakfast', 'Lunch', 'Dinner'];
-const SLOT_TIMES = ['7:00 AM', '12:00 PM', '6:30 PM'];
+const SLOTS = ['Breakfast', 'Lunch', 'Merienda', 'Dinner'];
+const SLOT_TIMES = ['7:00 AM', '12:00 PM', '3:00 PM', '6:30 PM'];
 
 export default function ScheduleScreen() {
   const { plan, schedule, budget, time, setTime, restriction } = usePalengkita();
