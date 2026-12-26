@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   Clock3,
+  Cookie,
   Leaf,
   Moon,
   Search,
@@ -33,21 +34,17 @@ import { usePalengkita } from '@/context/PalengkitaContext';
 import { filterMeals, useMeals, type Meal } from '@/data/meals';
 import { prefetchMealImages } from '@/data/prefetch';
 import { planKey } from '@/data/planner';
+import { TIME_OPTIONS } from '@/data/preferences';
 import { weekOf } from '@/utils/dates';
 import { ds, fonts } from '@/theme';
 
 import { MealCard, MealRowCard, ROW_CARD_HEIGHT } from './MealCard';
 import { GridSkeleton, RowCardSkeleton } from './MealSkeletons';
 
-const TIME_OPTIONS = [
-  { label: '20 minutes', value: 20 },
-  { label: '30 minutes', value: 30 },
-  { label: 'Up to 1 hour', value: 60 },
-];
 
 export const RESTRICTION_OPTIONS = [
   { label: 'No restrictions', value: '' },
-  ...['Pork', 'Shellfish', 'Egg', 'Soy'].map((x) => ({ label: `No ${x.toLowerCase()}`, value: x })),
+  ...['Pork', 'Shellfish', 'Egg', 'Soy', 'Fish', 'Peanut', 'Milk', 'Gluten'].map((x) => ({ label: `No ${x.toLowerCase()}`, value: x })),
 ];
 
 const TABS = [
@@ -55,6 +52,7 @@ const TABS = [
   { key: 'Breakfast', label: 'Breakfast', icon: Sunrise },
   { key: 'Lunch', label: 'Lunch', icon: Sun },
   { key: 'Dinner', label: 'Dinner', icon: Moon },
+  { key: 'Merienda', label: 'Merienda', icon: Cookie },
 ];
 
 /** 2-column recipe grid (`.meal-grid`): 12px columns, 22px rows. */

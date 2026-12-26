@@ -34,7 +34,8 @@ export type Meal = {
   /** Whole pesos per serving. */
   price: number;
   minutes: number;
-  calories: number;
+  /** Null when not yet known; the recipe screen then leaves the figure out. */
+  calories: number | null;
   tag: string;
   category: string[];
   allergens: string[];
@@ -49,7 +50,7 @@ type MealRow = {
   blurb: string;
   image_path: string | null;
   minutes: number;
-  calories: number;
+  calories: number | null;
   tag: string;
   price_centavos: number;
   categories: string[];
